@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Family & Social Location Map</title>
+  <style>
+    :root {
+      --navy: #1f3a5f;
+      --gold: #d6a63f;
+      --soft-blue: #eef5fb;
+      --soft-pink: #fff2f4;
+      --soft-green: #eef8f1;
+      --ink: #233043;
+      --muted: #667085;
+      --card: #ffffff;
+      --border: #d9e2ec;
+      --shadow: 0 12px 30px rgba(31, 58, 95, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(214,166,63,.22), transparent 32%),
+        radial-gradient(circle at top right, rgba(99,145,190,.22), transparent 30%),
+        linear-gradient(135deg, #f8fbff 0%, #fff7f0 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: rgba(255,255,255,.86);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, rgba(31,58,95,.08), rgba(214,166,63,.10));
+      pointer-events: none;
+    }
+
+    header > * { position: relative; }
+
+    .badge {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--navy);
+      color: white;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: .9rem;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      color: var(--navy);
+      margin: 0 0 8px;
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      line-height: 1.05;
+    }
+
+    .subtitle {
+      max-width: 760px;
+      margin: 0 auto;
+      color: #405169;
+      font-size: 1.05rem;
+      line-height: 1.6;
+    }
+
+    .privacy {
+      margin-top: 18px;
+      display: inline-block;
+      background: #fff8df;
+      border: 1px solid #f1d98a;
+      border-radius: 16px;
+      padding: 12px 16px;
+      font-size: .95rem;
+      color: #5d4720;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .card {
+      background: rgba(255,255,255,.92);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card.full { grid-column: 1 / -1; }
+
+    h2 {
+      color: var(--navy);
+      margin: 0 0 10px;
+      font-size: 1.35rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .help {
+      color: var(--muted);
+      line-height: 1.55;
+      margin: 0 0 14px;
+      font-size: .98rem;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      color: #29384d;
+      margin: 14px 0 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 1rem;
+      font-family: inherit;
+      background: white;
+      color: var(--ink);
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: .98rem;
+      transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(31,58,95,.15);
+    }
+
+    .primary { background: var(--navy); color: white; }
+    .secondary { background: var(--gold); color: #2d220b; }
+    .soft { background: #edf2f7; color: #26364a; }
+    .danger { background: #ffe8e8; color: #8a2020; }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .person-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .person-pill {
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, #ffffff, #f8fbff);
+      border-radius: 18px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: start;
+    }
+
+    .person-pill strong { color: var(--navy); }
+    .person-meta { color: var(--muted); font-size: .92rem; margin-top: 3px; line-height: 1.4; }
+
+    .remove-btn {
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: #fff1f1;
+      color: #8a2020;
+      font-size: .85rem;
+    }
+
+    .concepts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .concept {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      background: white;
+      cursor: pointer;
+      min-height: 90px;
+      transition: background .15s ease, border .15s ease, transform .15s ease;
+    }
+
+    .concept:hover { transform: translateY(-1px); }
+    .concept.selected {
+      background: var(--soft-green);
+      border-color: #8bc69b;
+    }
+
+    .concept-title {
+      font-weight: bold;
+      color: var(--navy);
+      margin-bottom: 4px;
+    }
+
+    .concept-def {
+      color: var(--muted);
+      font-size: .9rem;
+      line-height: 1.35;
+    }
+
+    .map-area {
+      min-height: 330px;
+      border: 2px dashed #b8c7d9;
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at center, rgba(214,166,63,.18), transparent 18%),
+        linear-gradient(135deg, #ffffff, #f6fbff);
+      position: relative;
+      overflow: hidden;
+      padding: 22px;
+    }
+
+    .center-node {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: var(--navy);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      margin: 70px auto 20px;
+      padding: 18px;
+      font-weight: bold;
+      box-shadow: 0 12px 28px rgba(31,58,95,.22);
+    }
+
+    .map-nodes {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .node {
+      background: white;
+      border: 1px solid var(--border);
+      border-left: 6px solid var(--gold);
+      border-radius: 16px;
+      padding: 10px 12px;
+      box-shadow: 0 6px 16px rgba(31,58,95,.10);
+      max-width: 210px;
+      animation: popIn .25s ease both;
+    }
+
+    .node small {
+      display: block;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(.96) translateY(4px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .output {
+      background: #fbfcfe;
+      border: 1px solid #cbd5e1;
+      border-radius: 18px;
+      padding: 16px;
+      min-height: 180px;
+      white-space: pre-wrap;
+      line-height: 1.55;
+    }
+
+    .tiny {
+      color: var(--muted);
+      font-size: .86rem;
+      line-height: 1.4;
+      margin-top: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--navy);
+      color: white;
+      padding: 12px 18px;
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease;
+      z-index: 50;
+    }
+
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 800px) {
+      body { padding: 12px; }
+      .grid { grid-template-columns: 1fr; }
+      .row { grid-template-columns: 1fr; }
+      header { padding: 22px 16px; }
+      .card { padding: 16px; }
+      .center-node { margin-top: 40px; }
+    }
+
+    @media print {
+      body { background: white; padding: 0; }
+      header, .card { box-shadow: none; }
+      button, .privacy, .tiny { display: none !important; }
+      .grid { display: block; }
+      .card { margin-bottom: 14px; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="badge">🏡 Sociology of the Family • Getting to Know You</div>
+      <h1>Interactive Family & Social Location Map</h1>
+      <p class="subtitle">Build a simple map of the people who matter in your family system, then connect your map to sociological concepts. Family may include biological, legal, extended, blended, chosen, household, caregiving, or support relationships.</p>
+      <div class="privacy">🔒 Privacy reminder: Share only what you are comfortable sharing. You may use initials, nicknames, general labels, or “Person 1” instead of names.</div>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <h2>👤 Step 1: Start with You</h2>
+        <p class="help">Add a display name or label for yourself. This will appear at the center of your family map.</p>
+        <label for="studentName">Your display name or label</label>
+        <input id="studentName" type="text" placeholder="Example: Me, C.H., Student, or your first name" oninput="renderMap(); generateOutput();" />
+
+        <label for="familyDefinition">How do you define family?</label>
+        <textarea id="familyDefinition" placeholder="Example: Family includes people who support, care for, teach, raise, or stay connected to one another." oninput="generateOutput();"></textarea>
+      </section>
+
+      <section class="card">
+        <h2>➕ Step 2: Add People</h2>
+        <p class="help">Add several people or groups who belong on your map. You can keep this general and private.</p>
+        <div class="row">
+          <div>
+            <label for="personName">Name or label</label>
+            <input id="personName" type="text" placeholder="Example: Grandmother, sibling, chosen family member" />
+          </div>
+          <div>
+            <label for="relationshipType">Relationship type</label>
+            <select id="relationshipType">
+              <option>Biological family</option>
+              <option>Legal family</option>
+              <option>Chosen family</option>
+              <option>Extended family</option>
+              <option>Blended family</option>
+              <option>Household member</option>
+              <option>Caregiver</option>
+              <option>Support person</option>
+              <option>Fictive kin</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="personRole">Role or connection</label>
+        <input id="personRole" type="text" placeholder="Example: emotional support, caregiver, taught me values, helped raise me" />
+
+        <div class="button-row">
+          <button class="primary" onclick="addPerson()">Add to Map</button>
+          <button class="soft" onclick="addSamplePeople()">Add Sample Entries</button>
+        </div>
+
+        <div id="personList" class="person-list" aria-live="polite"></div>
+      </section>
+
+      <section class="card full">
+        <h2>🗺️ Step 3: View Your Family Map</h2>
+        <p class="help">This visual map updates as you add people. It is meant to help you think sociologically, not to represent every family detail perfectly.</p>
+        <div class="map-area" id="mapArea">
+          <div class="center-node" id="centerNode">Me / Student</div>
+          <div class="map-nodes" id="mapNodes"></div>
+        </div>
+      </section>
+
+      <section class="card full">
+        <h2>📚 Step 4: Choose Sociology Concepts</h2>
+        <p class="help">Select at least two concepts that connect to your map. Click a concept to select it.</p>
+        <div class="concepts" id="concepts"></div>
+      </section>
+
+      <section class="card full">
+        <h2>✍️ Step 5: Reflection</h2>
+        <p class="help">Use the prompts below to connect your family map to Sociology of the Family. You can keep your response general if needed.</p>
+        <label for="reflectionOne">How does your map show that family is more than one “traditional” model?</label>
+        <textarea id="reflectionOne" oninput="generateOutput();" placeholder="Explain how your map shows family diversity, support, household patterns, kinship, culture, or change."></textarea>
+
+        <label for="reflectionTwo">Which two sociology concepts best explain your family map?</label>
+        <textarea id="reflectionTwo" oninput="generateOutput();" placeholder="Use at least two selected concepts and explain how they apply."></textarea>
+
+        <label for="reflectionThree">What is one strength or value represented in your family system?</label>
+        <textarea id="reflectionThree" oninput="generateOutput();" placeholder="Example: caregiving, resilience, education, faith, humor, loyalty, independence, cooperation, cultural tradition."></textarea>
+      </section>
+
+      <section class="card full">
+        <h2>📋 Step 6: Copy/Paste Discussion Response</h2>
+        <p class="help">When finished, click “Generate Response,” then copy and paste the response into the discussion area.</p>
+        <div class="button-row">
+          <button class="secondary" onclick="generateOutput()">Generate Response</button>
+          <button class="primary" type="button" onclick="copyOutput()">Copy Discussion Response</button>
+          <button class="soft" type="button" onclick="selectOutputText()">Select All Text</button>
+          
+          
+        </div>
+        <div id="output" class="output" tabindex="0"></div>
+        <p class="tiny">Instructor note: This activity does not submit or store information. Students must copy/paste their final response into the LMS discussion area.</p>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast">Copied!</div>
+
+  <script>
+    const people = [];
+    const selectedConcepts = new Set();
+
+    const conceptData = [
+      { title: "Family Diversity", def: "Families take many forms across cultures, households, generations, and life experiences." },
+      { title: "Kinship", def: "Socially recognized relationships connected by blood, marriage, law, custom, or care." },
+      { title: "Chosen Family", def: "People treated as family because of emotional bonds, care, loyalty, or support." },
+      { title: "Socialization", def: "The process of learning values, norms, roles, behaviors, and expectations." },
+      { title: "Family as an Institution", def: "Family is a major social institution that organizes care, identity, belonging, and responsibility." },
+      { title: "Gender Roles", def: "Expectations about behavior, caregiving, work, or responsibility based on gender." },
+      { title: "Caregiving", def: "The physical, emotional, financial, or social support people provide within family systems." },
+      { title: "Intergenerational Support", def: "Support, values, resources, or responsibilities shared across generations." },
+      { title: "Culture", def: "Shared values, beliefs, traditions, language, food, rituals, and meanings." },
+      { title: "Social Class", def: "A person or family’s position connected to income, education, occupation, wealth, and opportunity." },
+      { title: "Norms", def: "Rules and expectations that guide behavior within families and society." },
+      { title: "Blended Family", def: "A family system formed through remarriage, partnership, step-relations, or combined households." }
+    ];
+
+    function renderConcepts() {
+      const container = document.getElementById('concepts');
+      container.innerHTML = '';
+      conceptData.forEach(concept => {
+        const div = document.createElement('div');
+        div.className = 'concept' + (selectedConcepts.has(concept.title) ? ' selected' : '');
+        div.tabIndex = 0;
+        div.setAttribute('role', 'button');
+        div.setAttribute('aria-pressed', selectedConcepts.has(concept.title));
+        div.innerHTML = `<div class="concept-title">${concept.title}</div><div class="concept-def">${concept.def}</div>`;
+        div.onclick = () => toggleConcept(concept.title);
+        div.onkeydown = (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            toggleConcept(concept.title);
+          }
+        };
+        container.appendChild(div);
+      });
+    }
+
+    function toggleConcept(title) {
+      if (selectedConcepts.has(title)) selectedConcepts.delete(title);
+      else selectedConcepts.add(title);
+      renderConcepts();
+      generateOutput();
+    }
+
+    function addPerson() {
+      const name = document.getElementById('personName').value.trim();
+      const type = document.getElementById('relationshipType').value;
+      const role = document.getElementById('personRole').value.trim();
+
+      if (!name) {
+        showToast('Please add a name or label first.');
+        return;
+      }
+
+      people.push({ name, type, role });
+      document.getElementById('personName').value = '';
+      document.getElementById('personRole').value = '';
+      renderPeople();
+      renderMap();
+      generateOutput();
+    }
+
+    function addSamplePeople() {
+      const samples = [
+        { name: 'Grandparent', type: 'Extended family', role: 'shares stories, traditions, and family history' },
+        { name: 'Sibling / Cousin', type: 'Biological family', role: 'peer support and socialization' },
+        { name: 'Close family friend', type: 'Chosen family', role: 'emotional support and belonging' }
+      ];
+      samples.forEach(sample => people.push(sample));
+      renderPeople();
+      renderMap();
+      generateOutput();
+    }
+
+    function removePerson(index) {
+      people.splice(index, 1);
+      renderPeople();
+      renderMap();
+      generateOutput();
+    }
+
+    function renderPeople() {
+      const list = document.getElementById('personList');
+      list.innerHTML = '';
+      if (people.length === 0) {
+        list.innerHTML = '<p class="tiny">No people added yet. Add a few people or groups to begin your map.</p>';
+        return;
+      }
+      people.forEach((person, index) => {
+        const item = document.createElement('div');
+        item.className = 'person-pill';
+        item.innerHTML = `
+          <div>
+            <strong>${escapeHtml(person.name)}</strong>
+            <div class="person-meta">${escapeHtml(person.type)}${person.role ? ' • ' + escapeHtml(person.role) : ''}</div>
+          </div>
+          <button class="remove-btn" onclick="removePerson(${index})">Remove</button>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function renderMap() {
+      const studentName = document.getElementById('studentName').value.trim() || 'Me / Student';
+      document.getElementById('centerNode').textContent = studentName;
+      const mapNodes = document.getElementById('mapNodes');
+      mapNodes.innerHTML = '';
+      people.forEach(person => {
+        const node = document.createElement('div');
+        node.className = 'node';
+        node.innerHTML = `<strong>${escapeHtml(person.name)}</strong><small>${escapeHtml(person.type)}</small>`;
+        mapNodes.appendChild(node);
+      });
+    }
+
+    function generateOutput() {
+      const studentName = document.getElementById('studentName').value.trim() || 'Student';
+      const familyDefinition = document.getElementById('familyDefinition').value.trim();
+      const reflectionOne = document.getElementById('reflectionOne').value.trim();
+      const reflectionTwo = document.getElementById('reflectionTwo').value.trim();
+      const reflectionThree = document.getElementById('reflectionThree').value.trim();
+      const concepts = Array.from(selectedConcepts);
+
+      const peopleText = people.length
+        ? people.map(p => `- ${p.name}: ${p.type}${p.role ? ' — ' + p.role : ''}`).join('\n')
+        : '- I have not added people to my map yet.';
+
+      const conceptText = concepts.length
+        ? concepts.join(', ')
+        : 'No concepts selected yet.';
+
+      const output = `Interactive Family & Social Location Map\n\nDisplay name/label: ${studentName}\n\nMy definition of family:\n${familyDefinition || 'I define family as people connected through care, support, responsibility, identity, belonging, biology, law, culture, or choice.'}\n\nPeople or groups included in my map:\n${peopleText}\n\nSociology concepts I selected:\n${conceptText}\n\nReflection 1: How my map shows family is more than one traditional model:\n${reflectionOne || '[Add your response here.]'}\n\nReflection 2: Two sociology concepts that explain my family map:\n${reflectionTwo || '[Add your response here.]'}\n\nReflection 3: One strength or value represented in my family system:\n${reflectionThree || '[Add your response here.]'}\n\nClosing connection:\nThis activity helped me see family as both personal and social because families are shaped by relationships, culture, norms, roles, support systems, and social institutions.`;
+
+      document.getElementById('output').textContent = output;
+    }
+
+    async function copyOutput() {
+      generateOutput();
+      const outputBox = document.getElementById('output');
+      const text = outputBox.textContent;
+
+      if (!text.trim()) {
+        showToast('There is no response to copy yet.');
+        return;
+      }
+
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('Copied discussion response!');
+          return;
+        } catch (err) {
+          // Fall through to the older copy method below.
+        }
+      }
+
+      try {
+        const tempArea = document.createElement('textarea');
+        tempArea.value = text;
+        tempArea.setAttribute('readonly', '');
+        tempArea.style.position = 'fixed';
+        tempArea.style.left = '-9999px';
+        tempArea.style.top = '0';
+        document.body.appendChild(tempArea);
+        tempArea.focus();
+        tempArea.select();
+        const successful = document.execCommand('copy');
+        document.body.removeChild(tempArea);
+
+        if (successful) {
+          showToast('Copied discussion response!');
+        } else {
+          selectOutputText();
+          showToast('Text selected. Choose Copy from your browser or keyboard.');
+        }
+      } catch (err) {
+        selectOutputText();
+        showToast('Text selected. Choose Copy from your browser or keyboard.');
+      }
+    }
+
+    function selectOutputText() {
+      generateOutput();
+      const outputBox = document.getElementById('output');
+      const range = document.createRange();
+      range.selectNodeContents(outputBox);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      outputBox.focus();
+      showToast('Response text selected.');
+    }
+
+      function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1800);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    renderConcepts();
+    renderPeople();
+    renderMap();
+    generateOutput();
+  </script>
+</body>
+</html>
